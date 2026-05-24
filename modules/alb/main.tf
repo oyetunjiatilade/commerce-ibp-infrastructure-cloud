@@ -3,7 +3,7 @@
 ###############################################################################
 
 locals {
-  name_prefix = "${var.environment}-${var.owner}"
+  name_prefix = "${var.commerce_app_name}-${var.environment}"
 
   common_tags = {
     Environment = var.environment

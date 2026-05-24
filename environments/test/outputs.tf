@@ -67,3 +67,61 @@ output "alb_access_logs_bucket" {
   description = "S3 bucket holding ALB access logs"
   value       = module.alb.access_logs_bucket_name
 } */
+
+###############################################################################
+# ASG instance security groups - update your launch templates to reference these
+###############################################################################
+
+output "frontend_instance_security_group_id" {
+  description = "Security group ID of the frontend EC2 instances. Update the frontend launch template (lt-03649800b6dcd4d62) to reference this SG."
+  value       = module.frontend_asg.instance_security_group_id
+}
+
+output "backend_instance_security_group_id" {
+  description = "Security group ID of the backend EC2 instances. Update the backend launch template (lt-0e85808ebb1776727) to reference this SG."
+  value       = module.backend_asg.instance_security_group_id
+}
+
+###############################################################################
+# ASG names - useful for terraform destroy -target=... and aws-cli operations
+###############################################################################
+
+output "frontend_asg_name" {
+  description = "Name of the frontend Auto Scaling Group."
+  value       = module.frontend_asg.asg_name
+}
+
+/* output "backend_asg_name" {
+  description = "Name of the backend Auto Scaling Group."
+  value       = module.backend_asg.asg_name
+}
+ */
+
+###############################################################################
+# RDS outputs - use for your app's DB_HOST/DB_PORT config
+###############################################################################
+
+output "rds_endpoint" {
+  description = "host:port endpoint of the cloned RDS. Plug this into your app's DB_URL."
+  value       = module.rds.endpoint
+}
+
+output "rds_address" {
+  description = "Hostname (no port) of the cloned RDS."
+  value       = module.rds.address
+}
+
+output "rds_port" {
+  description = "Port the cloned RDS listens on."
+  value       = module.rds.port
+}
+
+output "rds_security_group_id" {
+  description = "Security group ID of the cloned RDS."
+  value       = module.rds.security_group_id
+}
+
+output "rds_db_instance_identifier" {
+  description = "Identifier of the cloned RDS instance (for terraform destroy -target, snapshots, etc.)."
+  value       = module.rds.db_instance_identifier
+}

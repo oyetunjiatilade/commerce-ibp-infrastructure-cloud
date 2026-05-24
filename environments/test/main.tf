@@ -53,56 +53,110 @@ module "jenkins" {
   owner                 = var.owner
   vpc_id                = module.vpc.vpc_id
   my_ip                 = var.my_ip
+  jenkins_ami           = var.jenkins_ami
 }
 
-/* module "alb" {
+module "alb" {
   source = "../../modules/alb"
 
-  environment       = "test"
+  environment       = var.env_prefix
   owner             = var.owner
   vpc_id            = module.vpc.vpc_id
   public_subnet_ids = module.vpc.public_subnet_ids
   certificate_arn   = var.certificate_arn
+  commerce_app_name = var.commerce_app_name
 
   # Optional overrides - uncomment if you need to deviate from defaults
-  # frontend_target_port       = 443
-  # backend_target_port        = 443
-  # frontend_health_check_path = "/health"
-  # backend_health_check_path  = "/health"
-  # enable_deletion_protection = false
-  # access_logs_retention_days = 90
+  frontend_target_port       = var.frontend_target_port
+  backend_target_port        = var.backend_target_port
+  frontend_health_check_path = var.frontend_health_check_path
+  backend_health_check_path  = var.backend_health_check_path
+  enable_deletion_protection = var.enable_deletion_protection
+  access_logs_retention_days = var.access_logs_retention_days
 }
- */
+
+module "frontend_asg" {
+  source = "../../modules/asg"
+
+  environment = var.env_prefix
+  owner       = var.owner
+  tier        = "frontend"
+
+  vpc_id             = module.vpc.vpc_id
+  private_subnet_ids = module.vpc.private_subnet_ids
+  commerce_app_name  = var.commerce_app_name
+
+  launch_template_id      = var.frontend_launch_template_id
+  launch_template_version = var.frontend_launch_template_version
+
+  target_group_arn      = module.alb.frontend_target_group_arn
+  alb_security_group_id = module.alb.frontend_alb_security_group_id
+  target_port           = var.frontend_target_port
+
+  min_size         = var.frontend_min_size
+  max_size         = var.frontend_max_size
+  desired_capacity = var.frontend_desired_capacity
+  cpu_target_value = var.frontend_cpu_target_value
+}
+
+module "backend_asg" {
+  source = "../../modules/asg"
+
+  environment = var.env_prefix
+  owner       = var.owner
+  tier        = "backend"
+
+  vpc_id             = module.vpc.vpc_id
+  private_subnet_ids = module.vpc.private_subnet_ids
+  commerce_app_name  = var.commerce_app_name
+
+  launch_template_id      = var.backend_launch_template_id
+  launch_template_version = var.backend_launch_template_version
+
+  target_group_arn      = module.alb.backend_target_group_arn
+  alb_security_group_id = module.alb.backend_alb_security_group_id
+  target_port           = var.backend_target_port
+
+  min_size         = var.backend_min_size
+  max_size         = var.backend_max_size
+  desired_capacity = var.backend_desired_capacity
+  cpu_target_value = var.backend_cpu_target_value
+}
+
 # module "eks" {
 #   source = "../../modules/eks"
-
-#   environment              = "test"
-#   owner                    = var.owner
-#   vpc_id                   = module.vpc.vpc_id
-#   vpc_cidr                 = module.vpc.vpc_cidr
-#   private_subnet_ids       = module.vpc.private_subnet_ids
-#   cluster_version          = var.cluster_version
-#   cluster_endpoint_public_access = var.cluster_endpoint_public_access
-#   instance_types           = var.instance_types
-#   desired_capacity         = var.desired_capacity
-#   min_capacity             = var.min_capacity
-#   max_capacity             = var.max_capacity
+#   # ... (re-enable when EKS module is added)
 # }
 
-# module "rds" {
-#   source = "../../modules/rds"
+module "rds" {
+  source = "../../modules/rds"
 
-#   environment                = "test"
-#   owner                      = var.owner
-#   vpc_id                     = module.vpc.vpc_id
-#   isolated_subnet_ids        = module.vpc.isolated_subnet_ids
-#   eks_node_security_group_id = module.eks.node_security_group_id
-#   postgres_version           = var.postgres_version
-#   instance_class             = var.rds_instance_class
-#   allocated_storage          = var.rds_allocated_storage
-#   database_name              = var.database_name
-#   master_username            = var.master_username
-#   master_password            = var.master_password
-#   backup_retention_days      = var.backup_retention_days
-#   skip_final_snapshot        = true
-# }
+  environment       = var.env_prefix
+  owner             = var.owner
+  commerce_app_name = var.commerce_app_name
+
+  vpc_id              = module.vpc.vpc_id
+  isolated_subnet_ids = module.vpc.isolated_subnet_ids
+
+  # App tiers that need DB access. Typically just backend; add frontend if it
+  # also queries the DB directly (uncommon in a tiered architecture).
+  app_security_group_ids = {
+    backend  = module.backend_asg.instance_security_group_id
+    frontend = module.frontend_asg.instance_security_group_id
+  }
+
+  # Source DB to clone (existing RDS in the OLD VPC).
+  source_db_instance_identifier = var.source_db_instance_identifier
+  snapshot_identifier_suffix    = var.rds_snapshot_suffix
+
+  # Cloned DB settings
+  engine         = var.rds_engine
+  instance_class = var.rds_instance_class
+  port           = var.rds_port
+  multi_az       = var.rds_multi_az
+
+  # Test-friendly defaults
+  skip_final_snapshot     = true
+  deletion_protection     = false
+  backup_retention_period = 0
+}

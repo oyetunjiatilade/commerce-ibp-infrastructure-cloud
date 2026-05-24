@@ -24,6 +24,11 @@ variable "availability_zones" {
   default     = ["us-east-1a", "us-east-1b", "us-east-1c"]
 }
 
+variable "commerce_app_name" {
+  description = "Commerce application name. Used in resource names and tags."
+  type        = string
+}
+
 variable "public_subnet_cidrs" {
   type    = list(string)
   default = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
@@ -55,12 +60,251 @@ variable "app_name" {}
 
 variable "env_prefix" {}
 
+variable "jenkins_ami" {}
+
 variable "my_ip" {
   description = "Your current IP address"
 }
 
 // ALB Configuration
 variable "certificate_arn" {
-  description = "ARN of the existing wildcard ACM certificate (*.mcultivo.com) shared by the frontend and backend ALBs. Must be issued in the same region (us-east-1)."
+  description = "ARN of an existing ACM wildcard certificate (e.g. *.mcultivo.com) used by both the frontend and backend HTTPS:443 listeners. The cert must be in the same region as the ALBs."
   type        = string
+
+  validation {
+    condition     = can(regex("^arn:aws[a-zA-Z-]*:acm:", var.certificate_arn))
+    error_message = "certificate_arn must be a valid ACM certificate ARN."
+  }
+}
+
+###############################################################################
+# Target wiring (re-encryption pattern: ALB -> HTTPS -> nginx on the instance)
+###############################################################################
+
+variable "frontend_target_port" {
+  description = "Port on each frontend EC2 instance where nginx terminates the re-encrypted HTTPS connection from the ALB."
+  type        = number
+  default     = 443
+}
+
+variable "backend_target_port" {
+  description = "Port on each backend EC2 instance where nginx terminates the re-encrypted HTTPS connection from the ALB."
+  type        = number
+  default     = 443
+}
+
+variable "frontend_health_check_path" {
+  description = "Path the frontend ALB hits to determine target health (e.g. /health)."
+  type        = string
+  default     = "/health"
+}
+
+variable "backend_health_check_path" {
+  description = "Path the backend ALB hits to determine target health (e.g. /health)."
+  type        = string
+  default     = "/health"
+}
+
+variable "health_check" {
+  description = "Tuning knobs shared by both target groups. The defaults follow AWS best practice for ALB targets."
+  type = object({
+    interval            = number
+    timeout             = number
+    healthy_threshold   = number
+    unhealthy_threshold = number
+    matcher             = string
+  })
+  default = {
+    interval            = 30
+    timeout             = 5
+    healthy_threshold   = 3
+    unhealthy_threshold = 2
+    matcher             = "200"
+  }
+}
+
+###############################################################################
+# Listener / ALB tuning
+###############################################################################
+
+variable "ssl_policy" {
+  description = "ELB security policy for the HTTPS listeners. ELBSecurityPolicy-TLS13-1-2-2021-06 supports TLS 1.3 and 1.2 (recommended). Use ELBSecurityPolicy-TLS13-1-3-2021-06 for TLS 1.3 only."
+  type        = string
+  default     = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+}
+
+variable "idle_timeout" {
+  description = "Idle connection timeout in seconds for the ALBs."
+  type        = number
+  default     = 60
+}
+
+variable "deregistration_delay" {
+  description = "Number of seconds the target group waits for in-flight requests to drain when a target is being deregistered (connection draining)."
+  type        = number
+  default     = 30
+}
+
+variable "enable_deletion_protection" {
+  description = "If true, AWS will refuse to delete the ALB. Recommended for prod, off by default for non-prod environments."
+  type        = bool
+  default     = false
+}
+
+variable "enable_http2" {
+  description = "Enable HTTP/2 on the ALBs (recommended)."
+  type        = bool
+  default     = true
+}
+
+variable "enable_cross_zone_load_balancing" {
+  description = "Distribute traffic evenly across all healthy targets in all AZs. Always free of charge on ALBs."
+  type        = bool
+  default     = true
+}
+
+variable "drop_invalid_header_fields" {
+  description = "Drop HTTP headers with invalid characters before forwarding to targets (security hardening)."
+  type        = bool
+  default     = true
+}
+
+###############################################################################
+# Access logs
+###############################################################################
+
+variable "access_logs_retention_days" {
+  description = "Number of days to keep ALB access logs in S3 before lifecycle expiration."
+  type        = number
+  default     = 90
+}
+
+variable "access_logs_bucket_force_destroy" {
+  description = "If true, the access log S3 bucket can be destroyed even with objects inside. Default true for non-prod, false for prod (controlled in the env config)."
+  type        = bool
+  default     = true
+}
+
+###############################################################################
+# ASG - Launch templates (created outside this module / Terraform)
+###############################################################################
+
+variable "frontend_launch_template_id" {
+  description = "ID of the existing launch template for frontend EC2s (lt-xxxxxxxx)."
+  type        = string
+}
+
+variable "frontend_launch_template_version" {
+  description = "Launch template version for the frontend ASG. Defaults to $Latest."
+  type        = string
+  default     = "$Latest"
+}
+
+variable "backend_launch_template_id" {
+  description = "ID of the existing launch template for backend EC2s (lt-xxxxxxxx)."
+  type        = string
+}
+
+variable "backend_launch_template_version" {
+  description = "Launch template version for the backend ASG. Defaults to $Latest."
+  type        = string
+  default     = "$Latest"
+}
+
+###############################################################################
+# ASG - Instance security groups (attached by the launch templates)
+###############################################################################
+
+###############################################################################
+# ASG - Sizing (per tier)
+###############################################################################
+
+variable "frontend_min_size" {
+  description = "Minimum frontend ASG instance count."
+  type        = number
+  default     = 2
+}
+
+variable "frontend_max_size" {
+  description = "Maximum frontend ASG instance count."
+  type        = number
+  default     = 4
+}
+
+variable "frontend_desired_capacity" {
+  description = "Starting / target frontend ASG instance count."
+  type        = number
+  default     = 2
+}
+
+variable "backend_min_size" {
+  description = "Minimum backend ASG instance count."
+  type        = number
+  default     = 2
+}
+
+variable "backend_max_size" {
+  description = "Maximum backend ASG instance count."
+  type        = number
+  default     = 4
+}
+
+variable "backend_desired_capacity" {
+  description = "Starting / target backend ASG instance count."
+  type        = number
+  default     = 2
+}
+
+###############################################################################
+# ASG - Scaling
+###############################################################################
+
+variable "frontend_cpu_target_value" {
+  description = "Target average CPU utilization (percent) for both ASGs' target-tracking policies."
+  type        = number
+  default     = 60
+}
+variable "backend_cpu_target_value" {
+  description = "Target average CPU utilization (percent) for both ASGs' target-tracking policies."
+  type        = number
+  default     = 60
+}
+
+###############################################################################
+# RDS - clone the existing database into the new VPC
+###############################################################################
+
+variable "source_db_instance_identifier" {
+  description = "Identifier (not ARN) of the EXISTING RDS instance in the old VPC. Terraform takes a snapshot of this DB and restores it into the new VPC."
+  type        = string
+}
+
+variable "rds_snapshot_suffix" {
+  description = "Suffix on the snapshot identifier. Bump this (e.g. v1 -> v2) to force a fresh snapshot and clone of the source DB - useful for re-cloning when prod data has moved on."
+  type        = string
+  default     = "v1"
+}
+
+variable "rds_engine" {
+  description = "Database engine. Must match the source DB. MySQL by default."
+  type        = string
+  default     = "mysql"
+}
+
+variable "rds_instance_class" {
+  description = "EC2 instance class for the cloned RDS in test. Default db.m6g.xlarge per architectural choice; downsize to db.t3.medium if you want to save cost."
+  type        = string
+  default     = "db.m6g.xlarge"
+}
+
+variable "rds_port" {
+  description = "Database port. 3306 for MySQL, 5432 for PostgreSQL."
+  type        = number
+  default     = 3306
+}
+
+variable "rds_multi_az" {
+  description = "Multi-AZ deployment for the cloned RDS. False in test, true in prod."
+  type        = bool
+  default     = false
 }

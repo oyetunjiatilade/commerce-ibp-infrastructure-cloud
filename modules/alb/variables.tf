@@ -7,6 +7,11 @@ variable "environment" {
   type        = string
 }
 
+variable "commerce_app_name" {
+  description = "Commerce application name (e.g. frontend, backend). Used in resource names and tags."
+  type        = string
+}
+
 variable "owner" {
   description = "Owner team or product name. Used in resource names and tags."
   type        = string

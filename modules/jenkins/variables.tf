@@ -19,6 +19,10 @@ variable "user_data_script_path" {
   default     = "./user_data.sh"
 }
 
+variable "jenkins_ami" {
+  description = "The AMI ID to use for the Jenkins instance"
+}
+
 variable "vpc_id" {
   description = "The ID of the VPC to launch the instance in"
 }

@@ -71,7 +71,7 @@ data "aws_iam_instance_profile" "iam_profile" {
 
 
 resource "aws_instance" "jenkins_instance" {
-  ami           = data.aws_ami.ubuntu_jammy.id
+  ami           = var.jenkins_ami
   instance_type = var.instance_type
   subnet_id     = var.subnet_id
   vpc_security_group_ids = [aws_security_group.mcultivo-sg.id]
