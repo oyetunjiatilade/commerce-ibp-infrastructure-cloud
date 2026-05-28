@@ -308,3 +308,31 @@ variable "rds_multi_az" {
   type        = bool
   default     = false
 }
+
+###############################################################################
+# ElastiCache (Redis) - fresh single-node cache in the new VPC
+###############################################################################
+
+variable "redis_engine_version" {
+  description = "Redis engine version for the new ElastiCache cluster (e.g. 7.1, 7.0, 6.2). Pick something close to what your app expects."
+  type        = string
+  default     = "7.1"
+}
+
+variable "redis_node_type" {
+  description = "ElastiCache node type. cache.t4g.micro is cheapest and fine for test loads."
+  type        = string
+  default     = "cache.t4g.micro"
+}
+
+variable "redis_port" {
+  description = "Port Redis listens on (clients almost always expect 6379)."
+  type        = number
+  default     = 6379
+}
+
+variable "redis_parameter_group_name" {
+  description = "Parameter group name. Must match the engine_version family (e.g. default.redis7 for 7.x)."
+  type        = string
+  default     = "default.redis7"
+}

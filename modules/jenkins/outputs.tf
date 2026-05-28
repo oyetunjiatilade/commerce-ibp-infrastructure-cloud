@@ -21,3 +21,7 @@ output "aws_key_pair" {
 output "iam_instance_profile" {
   value = data.aws_iam_instance_profile.iam_profile
 }
+output "security_group_id" {
+  description = "Security group ID attached to the Jenkins EC2 instance. Useful for granting Jenkins access to other resources (e.g. RDS) without exposing them publicly."
+  value       = aws_security_group.mcultivo-sg.id
+}

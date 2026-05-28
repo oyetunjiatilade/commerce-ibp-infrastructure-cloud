@@ -125,3 +125,33 @@ output "rds_db_instance_identifier" {
   description = "Identifier of the cloned RDS instance (for terraform destroy -target, snapshots, etc.)."
   value       = module.rds.db_instance_identifier
 }
+
+
+###############################################################################
+# ElastiCache outputs - use for your app's REDIS_HOST/REDIS_PORT config
+###############################################################################
+
+output "redis_endpoint" {
+  description = "host:port endpoint of the new Redis cluster. Plug into your app's REDIS_URL."
+  value       = module.elasticache.endpoint
+}
+
+output "redis_address" {
+  description = "Hostname (no port) of the new Redis cluster."
+  value       = module.elasticache.address
+}
+
+output "redis_port" {
+  description = "Port Redis listens on."
+  value       = module.elasticache.port
+}
+
+output "redis_security_group_id" {
+  description = "Security group ID of the new Redis cluster."
+  value       = module.elasticache.security_group_id
+}
+
+output "redis_cluster_id" {
+  description = "Cluster ID of the new Redis cluster (for aws-cli operations)."
+  value       = module.elasticache.cluster_id
+}

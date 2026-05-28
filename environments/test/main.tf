@@ -143,6 +143,7 @@ module "rds" {
   app_security_group_ids = {
     backend  = module.backend_asg.instance_security_group_id
     frontend = module.frontend_asg.instance_security_group_id
+    jenkins  = module.jenkins.security_group_id
   }
 
   # Source DB to clone (existing RDS in the OLD VPC).
@@ -159,4 +160,29 @@ module "rds" {
   skip_final_snapshot     = true
   deletion_protection     = false
   backup_retention_period = 0
+}
+
+module "elasticache" {
+  source = "../../modules/elasticache"
+
+  environment       = var.env_prefix
+  owner             = var.owner
+  commerce_app_name = var.commerce_app_name
+
+  vpc_id              = module.vpc.vpc_id
+  isolated_subnet_ids = module.vpc.isolated_subnet_ids
+
+  # Same allow-list pattern as RDS: backend, frontend, and jenkins (for cache debugging)
+  app_security_group_ids = {
+    backend  = module.backend_asg.instance_security_group_id
+    frontend = module.frontend_asg.instance_security_group_id
+    jenkins  = module.jenkins.security_group_id
+  }
+
+  engine_version = var.redis_engine_version
+  node_type      = var.redis_node_type
+  port           = var.redis_port
+
+  parameter_group_name     = var.redis_parameter_group_name
+  snapshot_retention_limit = 0
 }
