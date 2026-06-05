@@ -155,3 +155,45 @@ output "redis_cluster_id" {
   description = "Cluster ID of the new Redis cluster (for aws-cli operations)."
   value       = module.elasticache.cluster_id
 }
+
+
+###############################################################################
+# Peering outputs
+###############################################################################
+
+output "peering_default_vpc_connection_id" {
+  description = "ID of the VPC peering connection to the default VPC."
+  value       = module.peering_default_vpc.peering_connection_id
+}
+
+output "peering_default_vpc_status" {
+  description = "Status of the VPC peering to the default VPC (active/pending-acceptance/etc.)."
+  value       = module.peering_default_vpc.accept_status
+}
+
+
+###############################################################################
+# Outputs exposed for cross-environment consumption (read by prod via
+# terraform_remote_state). Test is the source of truth for shared infrastructure
+# in this account.
+###############################################################################
+
+output "public_subnet_ids" {
+  description = "Public subnet IDs in the test VPC. Consumed by prod for its ALBs."
+  value       = module.vpc.public_subnet_ids
+}
+
+output "isolated_subnet_ids" {
+  description = "Isolated subnet IDs in the test VPC. Consumed by prod for its RDS and ElastiCache."
+  value       = module.vpc.isolated_subnet_ids
+}
+
+output "vpc_cidr" {
+  description = "CIDR of the test VPC. Useful for prod's SG rules and peering planning."
+  value       = module.vpc.vpc_cidr
+}
+
+output "jenkins_security_group_id" {
+  description = "Jenkins security group ID. Exposed so other envs in the same VPC can allow Jenkins to reach their resources (e.g. RDS) without recreating Jenkins."
+  value       = module.jenkins.security_group_id
+}

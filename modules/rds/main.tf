@@ -121,20 +121,22 @@ resource "aws_db_instance" "this" {
   vpc_security_group_ids = [aws_security_group.rds.id]
   port                   = var.port
 
-  multi_az            = var.multi_az
-  publicly_accessible = var.publicly_accessible
-  storage_encrypted   = var.storage_encrypted
-  kms_key_id          = var.kms_key_id
+  multi_az             = var.multi_az
+  publicly_accessible  = var.publicly_accessible
+  storage_encrypted    = var.storage_encrypted
+  kms_key_id           = var.kms_key_id
+  parameter_group_name = var.rds_parameter_group_name
+  engine_version       = var.rds_engine_version
 
   # Backups / maintenance
-  backup_retention_period = var.backup_retention_period
-  backup_window           = var.backup_window
-  maintenance_window      = var.maintenance_window
+  backup_retention_period = var.rds_backup_retention_period
+  backup_window           = var.rds_backup_window
+  maintenance_window      = var.rds_maintenance_window
 
   # Destruction safety
-  skip_final_snapshot       = var.skip_final_snapshot
-  final_snapshot_identifier = var.final_snapshot_identifier
-  deletion_protection       = var.deletion_protection
+  skip_final_snapshot       = var.rds_skip_final_snapshot
+  final_snapshot_identifier = var.rds_final_snapshot_identifier
+  deletion_protection       = var.rds_deletion_protection
   apply_immediately         = var.apply_immediately
 
   # Observability

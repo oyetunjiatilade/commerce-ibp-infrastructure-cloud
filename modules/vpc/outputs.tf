@@ -34,3 +34,18 @@ output "internet_gateway_id" {
 }
 
 
+
+output "public_route_table_id" {
+  description = "ID of the public route table. Used when adding routes to peered VPCs."
+  value       = aws_route_table.public.id
+}
+
+output "private_route_table_ids" {
+  description = "List of private route table IDs (one per AZ)."
+  value       = aws_route_table.private[*].id
+}
+
+output "isolated_route_table_id" {
+  description = "ID of the isolated route table. Used when adding routes to peered VPCs for isolated-subnet resources (e.g. RDS) to respond cross-VPC."
+  value       = aws_route_table.isolated.id
+}

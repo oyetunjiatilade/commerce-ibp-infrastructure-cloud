@@ -45,8 +45,8 @@ resource "aws_subnet" "public" {
   tags = merge(
     local.common_tags,
     {
-      Name                              = "${var.environment}-public-${var.availability_zones[count.index]}"
-      "kubernetes.io/role/elb"          = "1"
+      Name                               = "${var.environment}-public-${var.availability_zones[count.index]}"
+      "kubernetes.io/role/elb"           = "1"
       "kubernetes.io/type/public-subnet" = "1"
     }
   )
@@ -62,8 +62,8 @@ resource "aws_subnet" "private" {
   tags = merge(
     local.common_tags,
     {
-      Name                               = "${var.environment}-private-${var.availability_zones[count.index]}"
-      "kubernetes.io/role/internal-elb"  = "1"
+      Name                                = "${var.environment}-private-${var.availability_zones[count.index]}"
+      "kubernetes.io/role/internal-elb"   = "1"
       "kubernetes.io/type/private-subnet" = "1"
     }
   )
@@ -120,8 +120,8 @@ resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
 
   route {
-    cidr_block      = "0.0.0.0/0"
-    gateway_id      = aws_internet_gateway.main.id
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.main.id
   }
 
   tags = merge(
@@ -130,6 +130,10 @@ resource "aws_route_table" "public" {
       Name = "${var.environment}-public-rt"
     }
   )
+
+  lifecycle {
+    ignore_changes = [route]
+  }
 }
 
 # Public Route Table Associations
@@ -155,6 +159,13 @@ resource "aws_route_table" "private" {
       Name = "${var.environment}-private-rt-${var.availability_zones[count.index]}"
     }
   )
+
+  # Inline route blocks claim authoritative ownership of the entire routes
+  # list. Without this, any side-car aws_route added by other modules (e.g.
+  # the peering module's 172.31.0.0/16 entry) gets reverted on every apply.
+  lifecycle {
+    ignore_changes = [route]
+  }
 }
 
 # Private Route Table Associations

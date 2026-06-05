@@ -1,0 +1,19 @@
+---
+- hosts: alb-backend
+  become: yes
+
+  tasks:
+    - name: create central app
+      shell: |
+        cd /var/www/commerce/backend
+        php artisan central:app-create --name=web-application
+        
+    - name: list central apps
+      shell: |
+        cd /var/www/commerce/backend
+        php artisan central:app-list
+      register: app_list
+
+    - name: display app list
+      debug:
+        var: app_list.stdout_lines

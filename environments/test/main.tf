@@ -141,9 +141,10 @@ module "rds" {
   # App tiers that need DB access. Typically just backend; add frontend if it
   # also queries the DB directly (uncommon in a tiered architecture).
   app_security_group_ids = {
-    backend  = module.backend_asg.instance_security_group_id
-    frontend = module.frontend_asg.instance_security_group_id
-    jenkins  = module.jenkins.security_group_id
+    backend    = module.backend_asg.instance_security_group_id
+    frontend   = module.frontend_asg.instance_security_group_id
+    jenkins    = module.jenkins.security_group_id
+    legacy_app = var.legacy_app_security_group_id
   }
 
   # Source DB to clone (existing RDS in the OLD VPC).
@@ -151,15 +152,28 @@ module "rds" {
   snapshot_identifier_suffix    = var.rds_snapshot_suffix
 
   # Cloned DB settings
-  engine         = var.rds_engine
-  instance_class = var.rds_instance_class
-  port           = var.rds_port
-  multi_az       = var.rds_multi_az
+  engine                      = var.rds_engine
+  instance_class              = var.rds_instance_class
+  port                        = var.rds_port
+  multi_az                    = var.rds_multi_az
+  rds_parameter_group_name    = var.rds_parameter_group_name
+  rds_engine_version          = var.rds_engine_version
+  rds_maintenance_window      = var.rds_maintenance_window
+  rds_backup_retention_period = var.rds_backup_retention_period
+  rds_backup_window           = var.rds_backup_window
 
   # Test-friendly defaults
-  skip_final_snapshot     = true
-  deletion_protection     = false
-  backup_retention_period = 0
+  rds_skip_final_snapshot = var.rds_skip_final_snapshot
+  rds_deletion_protection = var.rds_deletion_protection
+  # rds_final_snapshot_identifier = var.rds_final_snapshot_identifier
+
+
+  # Cross-VPC SG references (legacy_app) require the peering to exist first,
+  # so AWS recognizes the referenced SG as reachable. Without this, the
+  # ingress rule creation races the peering and fails with:
+  #   "You have specified two resources that belong to different networks."
+  depends_on = [module.peering_default_vpc]
+
 }
 
 module "elasticache" {
@@ -185,4 +199,30 @@ module "elasticache" {
 
   parameter_group_name     = var.redis_parameter_group_name
   snapshot_retention_limit = 0
+}
+
+module "peering_default_vpc" {
+  source = "../../modules/peering"
+
+  environment = var.env_prefix
+  owner       = var.owner
+  name        = "default-vpc"
+
+  # Requester: our new (Terraform-managed) VPC
+  requester_vpc_id   = module.vpc.vpc_id
+  requester_vpc_cidr = var.vpc_cidr
+  requester_route_table_ids = {
+    public    = module.vpc.public_route_table_id
+    private_a = module.vpc.private_route_table_ids[0]
+    private_b = module.vpc.private_route_table_ids[1]
+    private_c = module.vpc.private_route_table_ids[2]
+    isolated  = module.vpc.isolated_route_table_id
+  }
+
+  # Accepter: the default VPC (where the legacy app runs)
+  accepter_vpc_id   = var.default_vpc_id
+  accepter_vpc_cidr = var.default_vpc_cidr
+  accepter_route_table_ids = {
+    main = var.default_vpc_main_route_table_id
+  }
 }

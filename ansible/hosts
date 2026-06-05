@@ -1,0 +1,9 @@
+[backend]
+172.31.94.6 
+
+[backend:vars]
+ansible_ssh_private_key_file=/root/.ssh/mcultivoKey
+ansible_user=oyetunji
+
+[aws]
+52.203.198.248 ansible_ssh_private_key_file=/root/.ssh/mcultivoKey ansible_user=oyetunji

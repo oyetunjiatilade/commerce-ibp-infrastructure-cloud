@@ -1,0 +1,16 @@
+---
+- hosts: backend
+  become: yes
+
+  tasks:
+    - name: Update DB_HOST
+      lineinfile:
+        path: /var/www/commerce/backend/.env
+        regexp: '^DB_HOST='
+        line: 'DB_HOST=mcultivo-auction-database.cmmucnu6dqlr.us-east-1.rds.amazonaws.com'
+
+    - name: Clear config cache
+      shell: |
+        cd /var/www/commerce/backend
+        php artisan config:clear
+        php artisan cache:clear

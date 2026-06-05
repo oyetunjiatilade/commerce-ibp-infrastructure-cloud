@@ -1,0 +1,10 @@
+---
+- hosts: alb-backend
+  become: yes
+
+  tasks:
+    - name: create tenant
+      shell: |
+        cd /var/www/commerce/backend
+        php artisan tenants:create --id=7c4b671411a04fecabd4912086253a39 --name=mcultivocommerce --db_name=commerce_auction --db_username=mcultivo --db_password="M#R}XD@snVp{,G_W!"  --db_port=3306 --db_host="mcultivo-auction-database.cmmucnu6dqlr.us-east-1.rds.amazonaws.com" --db_connection=mysql
+

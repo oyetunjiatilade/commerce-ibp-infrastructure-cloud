@@ -303,8 +303,50 @@ variable "rds_port" {
   default     = 3306
 }
 
+variable "rds_parameter_group_name" {
+  description = "Name of the parameter group for the cloned RDS."
+  type        = string
+  default     = "mcultivo-mysql8-4-parameters"
+}
+
 variable "rds_multi_az" {
   description = "Multi-AZ deployment for the cloned RDS. False in test, true in prod."
+  type        = bool
+  default     = false
+}
+
+variable "rds_engine_version" {
+  description = "Database engine version for the cloned RDS."
+  type        = string
+  default     = "8.4.8"
+}
+
+variable "rds_maintenance_window" {
+  description = "Weekly maintenance window for the cloned RDS."
+  type        = string
+  default     = "sun:03:00-sun:04:00 (UTC+01:00)"
+}
+
+variable "rds_backup_retention_period" {
+  description = "Number of days to retain automated backups. Set to 0 to disable backup retention."
+  type        = number
+  default     = 0
+}
+
+variable "rds_backup_window" {
+  description = "Daily UTC window for automated backups (HH24:MI-HH24:MI). Only relevant if backup_retention_period > 0."
+  type        = string
+  default     = "03:00-04:00"
+}
+
+variable "rds_skip_final_snapshot" {
+  description = "If true, no final snapshot is taken when the DB is destroyed. True for test, must be false for prod."
+  type        = bool
+  default     = true
+}
+
+variable "rds_deletion_protection" {
+  description = "If true, the DB cannot be deleted. False for test, must be true for prod."
   type        = bool
   default     = false
 }
@@ -335,4 +377,28 @@ variable "redis_parameter_group_name" {
   description = "Parameter group name. Must match the engine_version family (e.g. default.redis7 for 7.x)."
   type        = string
   default     = "default.redis7"
+}
+
+###############################################################################
+# VPC Peering to the default VPC (where the legacy app runs)
+###############################################################################
+
+variable "default_vpc_id" {
+  description = "VPC ID of the default VPC (where the legacy app lives). Find with: aws ec2 describe-vpcs --query 'Vpcs[?IsDefault==`true`].VpcId'"
+  type        = string
+}
+
+variable "default_vpc_cidr" {
+  description = "CIDR of the default VPC. Must not overlap with vpc_cidr."
+  type        = string
+}
+
+variable "default_vpc_main_route_table_id" {
+  description = "Main route table ID of the default VPC. Find with: aws ec2 describe-route-tables --filters Name=vpc-id,Values=<id> Name=association.main,Values=true"
+  type        = string
+}
+
+variable "legacy_app_security_group_id" {
+  description = "Security group ID attached to the legacy app instance in the default VPC. This SG is added to the new RDS's allow-list so the legacy app can connect cross-VPC via peering."
+  type        = string
 }

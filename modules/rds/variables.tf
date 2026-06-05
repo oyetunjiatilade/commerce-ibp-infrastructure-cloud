@@ -108,6 +108,21 @@ variable "kms_key_id" {
   default     = null
 }
 
+variable "rds_parameter_group_name" {
+  description = "Parameter group name for the cloned RDS instance. Must be compatible with the engine and version of the source DB. If null, AWS uses the default parameter group for the engine."
+  type        = string
+}
+
+variable "rds_engine_version" {
+  description = "Database engine version for the cloned RDS instance. Must be compatible with the source DB's engine and version."
+  type        = string
+}
+
+variable "rds_maintenance_window" {
+  description = "Weekly maintenance window for the cloned RDS instance. Must be compatible with the source DB's maintenance window."
+  type        = string
+}
+
 variable "publicly_accessible" {
   description = "If true, RDS gets a public IP. Should be false since we're in isolated subnets with no IGW route anyway."
   type        = bool
@@ -118,37 +133,32 @@ variable "publicly_accessible" {
 # Backup, maintenance, deletion
 ###############################################################################
 
-variable "backup_retention_period" {
+variable "rds_backup_retention_period" {
   description = "Days to retain automated backups. 0 disables automated backups (test default to save cost; raise for prod-like envs)."
   type        = number
   default     = 0
 }
 
-variable "backup_window" {
+variable "rds_backup_window" {
   description = "Daily UTC window for automated backups (HH24:MI-HH24:MI). Only relevant if backup_retention_period > 0."
   type        = string
   default     = "03:00-04:00"
 }
 
-variable "maintenance_window" {
-  description = "Weekly UTC window for AWS maintenance (ddd:HH24:MI-ddd:HH24:MI)."
-  type        = string
-  default     = "sun:04:00-sun:05:00"
-}
 
-variable "skip_final_snapshot" {
+variable "rds_skip_final_snapshot" {
   description = "If true, no final snapshot is taken when the DB is destroyed. True for test, must be false for prod."
   type        = bool
   default     = true
 }
 
-variable "final_snapshot_identifier" {
-  description = "Identifier for the final snapshot (only used when skip_final_snapshot = false). Must be unique."
+variable "rds_final_snapshot_identifier" {
+  description = "Identifier for the final snapshot (only used when rds_skip_final_snapshot = false). Must be unique."
   type        = string
   default     = null
 }
 
-variable "deletion_protection" {
+variable "rds_deletion_protection" {
   description = "If true, AWS refuses to delete the DB. Recommended ON for prod, OFF for test."
   type        = bool
   default     = false
